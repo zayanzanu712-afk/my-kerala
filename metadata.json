@@ -1,0 +1,6 @@
+{
+  "name": "Little Kerala 3D",
+  "description": "An interactive 3D multiplayer social life simulation world inspired by Kerala across all 14 districts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

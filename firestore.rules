@@ -1,0 +1,324 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAvatar(av) {
+      return av is map
+        && av.keys().hasAll(['skinTone', 'hairStyle', 'hairColor', 'eyeColor', 'shirt', 'trousers', 'shoes'])
+        && av.keys().hasOnly(['gender', 'stylePreset', 'heightScale', 'bodyBuild', 'face', 'skinTone', 'eyeColor', 'hairStyle', 'hairColor', 'shirt', 'trousers', 'dress', 'shoes', 'hat', 'glasses', 'bag', 'accessory'])
+        && (!av.keys().hasAny(['gender']) || av.gender in ['female', 'male'])
+        && (!av.keys().hasAny(['stylePreset']) || (av.stylePreset is string && av.stylePreset.size() <= 48))
+        && (!av.keys().hasAny(['heightScale']) || (av.heightScale is number && av.heightScale >= 0.8 && av.heightScale <= 1.25))
+        && (!av.keys().hasAny(['bodyBuild']) || av.bodyBuild in ['slim', 'average', 'athletic', 'curvy'])
+        && av.skinTone is string && av.skinTone.size() <= 32
+        && av.hairStyle is string && av.hairStyle.size() <= 32
+        && av.hairColor is string && av.hairColor.size() <= 32
+        && av.eyeColor is string && av.eyeColor.size() <= 32
+        && av.shirt is string && av.shirt.size() <= 48
+        && av.trousers is string && av.trousers.size() <= 48
+        && av.shoes is string && av.shoes.size() <= 48;
+    }
+
+    function isValidHomeDesign(hd) {
+      return hd is map
+        && hd.keys().hasAll(['type', 'wallColor', 'roofColor'])
+        && hd.keys().hasOnly(['type', 'wallColor', 'roofColor', 'gardenItems', 'furniture', 'tvPower', 'tvChannel', 'tvVolume', 'bathroomDoorOpen'])
+        && hd.type is string && hd.type.size() <= 40
+        && hd.wallColor is string && hd.wallColor.size() <= 32
+        && hd.roofColor is string && hd.roofColor.size() <= 32
+        && (!hd.keys().hasAny(['tvPower']) || hd.tvPower is bool)
+        && (!hd.keys().hasAny(['tvChannel']) || (hd.tvChannel is int && hd.tvChannel >= 0 && hd.tvChannel <= 20))
+        && (!hd.keys().hasAny(['tvVolume']) || (hd.tvVolume is number && hd.tvVolume >= 0 && hd.tvVolume <= 1))
+        && (!hd.keys().hasAny(['bathroomDoorOpen']) || hd.bathroomDoorOpen is bool);
+    }
+
+    function isValidDirectory(data) {
+      return data.keys().hasAll(['uid', 'username', 'usernameLower', 'title', 'level', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'usernameLower', 'title', 'level', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.usernameLower is string && data.usernameLower.size() >= 2 && data.usernameLower.size() <= 24
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll(['uid', 'username', 'title', 'level', 'xp', 'district', 'shareLocation', 'allowInteractions', 'online', 'lastX', 'lastY', 'lastZ', 'avatar', 'homeDesign', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'title', 'level', 'xp', 'district', 'locationId', 'locationName', 'shareLocation', 'allowInteractions', 'showNearby', 'online', 'lastX', 'lastY', 'lastZ', 'avatar', 'homeDesign', 'activePet', 'activeVehicle', 'vehicleColor', 'favoriteEmotes', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 32
+        && (!data.keys().hasAny(['locationId']) || (data.locationId is string && data.locationId.size() <= 64))
+        && (!data.keys().hasAny(['locationName']) || (data.locationName is string && data.locationName.size() <= 80))
+        && data.shareLocation is bool
+        && data.allowInteractions is bool
+        && (!data.keys().hasAny(['showNearby']) || data.showNearby is bool)
+        && data.online is bool
+        && data.lastX is number && data.lastX >= -2000 && data.lastX <= 2000
+        && data.lastY is number && data.lastY >= -100 && data.lastY <= 500
+        && data.lastZ is number && data.lastZ >= -2000 && data.lastZ <= 2000
+        && isValidAvatar(data.avatar)
+        && isValidHomeDesign(data.homeDesign)
+        && (!data.keys().hasAny(['activePet']) || (data.activePet is string && data.activePet.size() <= 48))
+        && (!data.keys().hasAny(['activeVehicle']) || (data.activeVehicle is string && data.activeVehicle.size() <= 48))
+        && (!data.keys().hasAny(['vehicleColor']) || (data.vehicleColor is string && data.vehicleColor.size() <= 24))
+        && (!data.keys().hasAny(['favoriteEmotes']) || (data.favoriteEmotes is list && data.favoriteEmotes.size() <= 12 && (data.favoriteEmotes.size() == 0 || data.favoriteEmotes[0] is string)))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPrivacy(p) {
+      return p is map
+        && p.keys().hasAll(['allowInteractions', 'shareLocation', 'safeChatOnly', 'friendRequests'])
+        && p.keys().hasOnly(['allowInteractions', 'shareLocation', 'safeChatOnly', 'friendRequests', 'showNearby'])
+        && p.allowInteractions is bool
+        && p.shareLocation is bool
+        && p.safeChatOnly is bool
+        && p.friendRequests is bool
+        && (!p.keys().hasAny(['showNearby']) || p.showNearby is bool);
+    }
+
+    function isValidPlayerAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'coins', 'xp', 'level', 'dailyStreak', 'inventory', 'savedOutfits', 'completedQuests', 'achievements', 'blockedUids', 'mutedUids', 'pets', 'homeItems', 'privacy', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'coins', 'diamonds', 'health', 'spinTokens', 'xp', 'level', 'dailyStreak', 'lastDailyClaim', 'inventory', 'gymMemberships', 'consumables', 'ownedLuxuryHome', 'vehicleColors', 'savedOutfits', 'completedQuests', 'achievements', 'blockedUids', 'mutedUids', 'pets', 'homeItems', 'privacy', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && (!data.keys().hasAny(['diamonds']) || (data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 1000000))
+        && (!data.keys().hasAny(['health']) || (data.health is int && data.health >= 0 && data.health <= 100))
+        && (!data.keys().hasAny(['spinTokens']) || (data.spinTokens is int && data.spinTokens >= 0 && data.spinTokens <= 1000))
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 3650
+        && (!data.keys().hasAny(['lastDailyClaim']) || (data.lastDailyClaim is string && data.lastDailyClaim.size() <= 40))
+        && data.inventory is list && data.inventory.size() <= 200 && (data.inventory.size() == 0 || data.inventory[0] is string)
+        && (!data.keys().hasAny(['gymMemberships']) || (data.gymMemberships is list && data.gymMemberships.size() <= 10 && (data.gymMemberships.size() == 0 || data.gymMemberships[0] is string)))
+        && (!data.keys().hasAny(['consumables']) || (data.consumables is map && data.consumables.size() <= 40))
+        && (!data.keys().hasAny(['ownedLuxuryHome']) || data.ownedLuxuryHome is bool)
+        && (!data.keys().hasAny(['vehicleColors']) || (data.vehicleColors is map && data.vehicleColors.size() <= 30))
+        && data.savedOutfits is list && data.savedOutfits.size() <= 20 && (data.savedOutfits.size() == 0 || data.savedOutfits[0] is map)
+        && data.completedQuests is list && data.completedQuests.size() <= 100 && (data.completedQuests.size() == 0 || data.completedQuests[0] is string)
+        && data.achievements is list && data.achievements.size() <= 100 && (data.achievements.size() == 0 || data.achievements[0] is string)
+        && data.blockedUids is list && data.blockedUids.size() <= 100 && (data.blockedUids.size() == 0 || data.blockedUids[0] is string)
+        && data.mutedUids is list && data.mutedUids.size() <= 100 && (data.mutedUids.size() == 0 || data.mutedUids[0] is string)
+        && data.pets is list && data.pets.size() <= 20 && (data.pets.size() == 0 || data.pets[0] is map)
+        && data.homeItems is list && data.homeItems.size() <= 100 && (data.homeItems.size() == 0 || data.homeItems[0] is map)
+        && isValidPrivacy(data.privacy)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['uid', 'type', 'amount', 'reason', 'category', 'balanceAfter', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'type', 'amount', 'reason', 'category', 'balanceAfter', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.type in ['earn', 'spend']
+        && data.amount is int && data.amount > 0 && data.amount <= 100000
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000
+        && data.createdAt == request.time;
+    }
+
+    function isValidFriendship(data) {
+      return data.keys().hasAll(['userA', 'userB', 'requesterId', 'status', 'favoriteBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userA', 'userB', 'requesterId', 'status', 'favoriteBy', 'groupTag', 'createdAt', 'updatedAt'])
+        && isValidId(data.userA)
+        && isValidId(data.userB)
+        && data.userA != data.userB
+        && isValidId(data.requesterId)
+        && (data.requesterId == data.userA || data.requesterId == data.userB)
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.favoriteBy is list && data.favoriteBy.size() <= 2 && (data.favoriteBy.size() == 0 || data.favoriteBy[0] is string)
+        && (!data.keys().hasAny(['groupTag']) || (data.groupTag is string && data.groupTag.size() <= 32))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['channel', 'senderUid', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['channel', 'district', 'roomId', 'senderUid', 'senderName', 'recipientUid', 'text', 'createdAt'])
+        && data.channel in ['world', 'district', 'party', 'dm']
+        && isValidId(data.senderUid)
+        && data.senderUid == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 24
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 240
+        && (!data.keys().hasAny(['district']) || (data.district is string && data.district.size() <= 32))
+        && (!data.keys().hasAny(['roomId']) || (data.roomId is string && data.roomId.size() <= 64))
+        && (!data.keys().hasAny(['recipientUid']) || (data.recipientUid is string && data.recipientUid.size() <= 128))
+        && data.createdAt == request.time;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reporterUid', 'reportedUid', 'reason', 'status', 'createdAt'])
+        && data.keys().hasOnly(['reporterUid', 'reportedUid', 'reason', 'details', 'status', 'createdAt'])
+        && isValidId(data.reporterUid)
+        && data.reporterUid == request.auth.uid
+        && isValidId(data.reportedUid)
+        && data.reporterUid != data.reportedUid
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 64
+        && (!data.keys().hasAny(['details']) || (data.details is string && data.details.size() <= 400))
+        && data.status == 'open'
+        && data.createdAt == request.time;
+    }
+
+    function isValidLeaderboard(data) {
+      return data.keys().hasAll(['uid', 'username', 'game', 'score', 'level', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'game', 'score', 'level', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.game is string && data.game.size() >= 2 && data.game.size() <= 40
+        && data.score is int && data.score >= 0 && data.score <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRealLocation(data) {
+      return data.keys().hasAll(['id', 'name', 'districtId', 'category', 'description', 'lat', 'lng', 'x', 'z', 'mapX', 'mapY', 'addedByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'districtId', 'category', 'description', 'lat', 'lng', 'x', 'z', 'mapX', 'mapY', 'osmId', 'addedByUid', 'createdAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.districtId is string && data.districtId.size() >= 2 && data.districtId.size() <= 32
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 32
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 220
+        && data.lat is number && data.lat >= 8.0 && data.lat <= 13.0
+        && data.lng is number && data.lng >= 74.5 && data.lng <= 78.0
+        && data.x is number && data.x >= -2000 && data.x <= 2000
+        && data.z is number && data.z >= -2000 && data.z <= 2000
+        && data.mapX is number && data.mapX >= 0 && data.mapX <= 100
+        && data.mapY is number && data.mapY >= 0 && data.mapY <= 100
+        && (!data.keys().hasAny(['osmId']) || (data.osmId is string && data.osmId.size() <= 64))
+        && isValidId(data.addedByUid)
+        && data.addedByUid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    match /playerDirectory/{uid} {
+      allow get: if isValidId(uid) && isVerified();
+      allow list: if isVerified() && resource.data.level >= 1;
+      allow create: if isValidId(uid) && isOwner(uid) && isValidDirectory(incoming());
+      allow update: if isValidId(uid) && isOwner(uid) && isValidDirectory(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'usernameLower', 'title', 'level', 'updatedAt']);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    match /players/{uid} {
+      allow get: if isValidId(uid) && isVerified();
+      allow list: if isVerified() && (resource.data.uid == request.auth.uid || resource.data.online == true || resource.data.shareLocation == true);
+      allow create: if isValidId(uid) && isOwner(uid) && isValidPlayer(incoming());
+      allow update: if isValidId(uid) && isOwner(uid) && isValidPlayer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'title', 'level', 'xp', 'district', 'locationId', 'locationName', 'shareLocation', 'allowInteractions', 'showNearby', 'online', 'lastX', 'lastY', 'lastZ', 'avatar', 'homeDesign', 'activePet', 'activeVehicle', 'vehicleColor', 'favoriteEmotes', 'updatedAt']);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    match /playerAccounts/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid) && isOwner(uid) && isValidPlayerAccount(incoming());
+      allow update: if isValidId(uid) && isOwner(uid) && isValidPlayerAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'diamonds', 'health', 'spinTokens', 'xp', 'level', 'dailyStreak', 'lastDailyClaim', 'inventory', 'gymMemberships', 'consumables', 'ownedLuxuryHome', 'vehicleColors', 'savedOutfits', 'completedQuests', 'achievements', 'blockedUids', 'mutedUids', 'pets', 'homeItems', 'privacy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(txId) && isVerified() && isValidTransaction(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /friendships/{friendshipId} {
+      allow get: if isValidId(friendshipId) && isVerified() && (existing().userA == request.auth.uid || existing().userB == request.auth.uid);
+      allow list: if isVerified() && (resource.data.userA == request.auth.uid || resource.data.userB == request.auth.uid);
+      allow create: if isValidId(friendshipId) && isVerified() && isValidFriendship(incoming())
+        && incoming().requesterId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(friendshipId) && isVerified() && isValidFriendship(incoming())
+        && (existing().userA == request.auth.uid || existing().userB == request.auth.uid)
+        && incoming().userA == existing().userA
+        && incoming().userB == existing().userB
+        && incoming().requesterId == existing().requesterId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (existing().status == 'pending' && incoming().status in ['accepted', 'declined'] && request.auth.uid != existing().requesterId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (existing().status == 'accepted' && incoming().diff(existing()).affectedKeys().hasOnly(['favoriteBy', 'groupTag', 'updatedAt']))
+        );
+      allow delete: if isValidId(friendshipId) && isVerified() && (existing().userA == request.auth.uid || existing().userB == request.auth.uid);
+    }
+
+    match /chatMessages/{messageId} {
+      allow get: if isValidId(messageId) && isVerified() && (existing().channel != 'dm' || existing().senderUid == request.auth.uid || existing().recipientUid == request.auth.uid);
+      allow list: if isVerified() && (resource.data.channel == 'world' || resource.data.channel == 'district' || resource.data.senderUid == request.auth.uid || resource.data.recipientUid == request.auth.uid);
+      allow create: if isValidId(messageId) && isVerified() && isValidChatMessage(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isVerified() && existing().reporterUid == request.auth.uid;
+      allow list: if false;
+      allow create: if isValidId(reportId) && isVerified() && isValidReport(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /leaderboards/{entryId} {
+      allow get: if isValidId(entryId) && isVerified();
+      allow list: if isVerified() && resource.data.score >= 0;
+      allow create: if isValidId(entryId) && isVerified() && isValidLeaderboard(incoming());
+      allow update: if isValidId(entryId) && isVerified() && isValidLeaderboard(incoming())
+        && incoming().uid == existing().uid
+        && incoming().game == existing().game
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'score', 'level', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /realLocations/{locId} {
+      allow get: if isValidId(locId);
+      allow list: if resource.data.lat >= 8.0 && resource.data.lat <= 13.0;
+      allow create: if isValidId(locId) && isVerified() && isValidRealLocation(incoming());
+      allow update: if false;
+      allow delete: if isValidId(locId) && isVerified() && existing().addedByUid == request.auth.uid;
+    }
+  }
+}

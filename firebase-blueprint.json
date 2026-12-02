@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "PlayerDirectory": {
+      "title": "PlayerDirectory",
+      "description": "Searchable public username directory with zero PII or coordinates.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "usernameLower": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "level": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "usernameLower", "title", "level", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public, non-PII avatar and world state for a player in Little Kerala 3D.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "district": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "locationId": { "type": "string", "maxLength": 64 },
+        "locationName": { "type": "string", "maxLength": 80 },
+        "shareLocation": { "type": "boolean" },
+        "allowInteractions": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "lastX": { "type": "number" },
+        "lastY": { "type": "number" },
+        "lastZ": { "type": "number" },
+        "avatar": { "type": "object" },
+        "homeDesign": { "type": "object" },
+        "activePet": { "type": "string", "maxLength": 48 },
+        "activeVehicle": { "type": "string", "maxLength": 48 },
+        "vehicleColor": { "type": "string", "maxLength": 24 },
+        "showNearby": { "type": "boolean" },
+        "favoriteEmotes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "title", "level", "xp", "district", "shareLocation", "allowInteractions", "online", "lastX", "lastY", "lastZ", "avatar", "homeDesign", "updatedAt"]
+    },
+    "PlayerAccount": {
+      "title": "PlayerAccount",
+      "description": "Private player economy, diamonds, health, spin tokens, inventory, gym memberships, quests, achievements, outfits, and safety settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "coins": { "type": "number" },
+        "diamonds": { "type": "number" },
+        "health": { "type": "number" },
+        "spinTokens": { "type": "number" },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "dailyStreak": { "type": "number" },
+        "lastDailyClaim": { "type": "string", "maxLength": 40 },
+        "inventory": { "type": "array" },
+        "gymMemberships": { "type": "array" },
+        "consumables": { "type": "object" },
+        "ownedLuxuryHome": { "type": "boolean" },
+        "vehicleColors": { "type": "object" },
+        "savedOutfits": { "type": "array" },
+        "completedQuests": { "type": "array" },
+        "achievements": { "type": "array" },
+        "blockedUids": { "type": "array" },
+        "mutedUids": { "type": "array" },
+        "pets": { "type": "array" },
+        "homeItems": { "type": "array" },
+        "privacy": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "coins", "xp", "level", "dailyStreak", "inventory", "savedOutfits", "completedQuests", "achievements", "blockedUids", "mutedUids", "pets", "homeItems", "privacy", "updatedAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Immutable Kerala Coin ledger record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["earn", "spend"] },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "balanceAfter": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "type", "amount", "reason", "category", "balanceAfter", "createdAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Bidirectional friend request and relationship between two players.",
+      "type": "object",
+      "properties": {
+        "userA": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userB": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "favoriteBy": { "type": "array" },
+        "groupTag": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userA", "userB", "requesterId", "status", "favoriteBy", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted chat message across world, district, party, or direct message channels.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["world", "district", "party", "dm"] },
+        "district": { "type": "string", "maxLength": 32 },
+        "roomId": { "type": "string", "maxLength": 64 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channel", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Moderation report submitted by a player.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportedUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "details": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["open"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reason", "status", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Mini-game and progression leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "game": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "score": { "type": "number" },
+        "level": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "game", "score", "level", "updatedAt"]
+    },
+    "RealLocation": {
+      "title": "RealLocation",
+      "description": "Verified real Kerala place added from map/places database.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "x": { "type": "number" },
+        "z": { "type": "number" },
+        "mapX": { "type": "number" },
+        "mapY": { "type": "number" },
+        "osmId": { "type": "string", "maxLength": 64 },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "districtId", "category", "description", "lat", "lng", "x", "z", "mapX", "mapY", "addedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/playerDirectory/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerDirectory" },
+      "description": "Searchable public username directory without coordinates or PII."
+    },
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player profile and 3D avatar configuration."
+    },
+    "/playerAccounts/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerAccount" },
+      "description": "Owner-only private account data, coins, inventory, and safety lists."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Owner-only Kerala Coin transaction history."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend requests and friendships scoped to userA and userB."
+    },
+    "/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Multiplayer chat history."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Player safety and moderation reports."
+    },
+    "/leaderboards/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public mini-game high scores."
+    },
+    "/realLocations/{locId}": {
+      "schema": { "$ref": "#/entities/RealLocation" },
+      "description": "Verified real Kerala places added to the world map database."
+    }
+  }
+}
